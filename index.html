@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>ぽてっちクエスト - 育成×アクションRPG×ミニゲーム</title>
+  <style>
+    :root {
+      --shell-main: #e85d3f;
+      --shell-dark: #a83319;
+      --shell-light: #ff9c82;
+      --bezel-bg: #221d2e;
+      --lcd-bg: #becdb0;
+      --lcd-pixel: #1b2416;
+      --lcd-dim: rgba(27, 36, 22, 0.18);
+      --btn-yellow: #ffd447;
+      --btn-shadow: #bd8c0d;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background: radial-gradient(circle at top, #fff5eb, #e6d3c0);
+      font-family: "Courier New", Consolas, "Hiragino Kaku Gothic ProN", monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px 12px calc(16px + var(--safe-bottom));
+      touch-action: manipulation;
+    }
+
+    .egg-shell {
+      width: 100%;
+      max-width: 380px;
+      background: radial-gradient(circle at 30% 20%, var(--shell-light), var(--shell-main) 58%, var(--shell-dark));
+      border-radius: 50% 50% 46% 46% / 56% 56% 44% 44%;
+      padding: 26px 22px 32px;
+      box-shadow:
+        0 18px 36px rgba(80, 35, 25, 0.3),
+        inset 0 6px 14px rgba(255, 255, 255, 0.45),
+        inset 0 -10px 18px rgba(70, 15, 5, 0.38);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .key-ring {
+      width: 24px;
+      height: 24px;
+      border: 4px solid #d4af37;
+      border-radius: 50%;
+      position: absolute;
+      top: -12px;
+      background: #f6e7c1;
+    }
+
+    .logo {
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: 1.5px;
+      color: #fff9eb;
+      text-shadow: 0 2px 0 var(--shell-dark);
+      margin-bottom: 10px;
+    }
+
+    .bezel {
+      width: 100%;
+      background: var(--bezel-bg);
+      border: 4px solid #14101c;
+      border-radius: 26px;
+      padding: 12px;
+      box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.2), 0 4px 0 rgba(0, 0, 0, 0.22);
+    }
+
+    .lcd {
+      background: var(--lcd-bg);
+      border: 3px solid #536146;
+      border-radius: 12px;
+      padding: 7px 10px;
+      color: var(--lcd-pixel);
+      box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 278px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 900;
+      border-bottom: 1.5px dashed var(--lcd-dim);
+      padding-bottom: 3px;
+    }
+
+    .icon-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      text-align: center;
+      font-size: 15px;
+      padding: 3px 0;
+      border-bottom: 1.5px dashed var(--lcd-dim);
+    }
+
+    .menu-icon {
+      opacity: 0.3;
+      padding: 2px 0;
+      border-radius: 6px;
+    }
+
+    .menu-icon.active {
+      opacity: 1;
+      background: rgba(27, 36, 22, 0.16);
+      transform: scale(1.08);
+    }
+
+    .screen-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      width: 100%;
+    }
+
+    canvas#pixelCanvas {
+      image-rendering: pixelated;
+      width: 136px;
+      height: 104px;
+    }
+
+    .action-gauge-wrap {
+      width: 100%;
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      margin-top: 2px;
+    }
+
+    .action-gauge-wrap.show {
+      display: flex;
+    }
+
+    .gauge-track {
+      width: 100%;
+      height: 12px;
+      border: 2px solid var(--lcd-pixel);
+      border-radius: 6px;
+      position: relative;
+      background: rgba(27, 36, 22, 0.08);
+      overflow: hidden;
+    }
+
+    .gauge-crit-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 44%;
+      width: 12%;
+      background: rgba(27, 36, 22, 0.42);
+    }
+
+    .gauge-cursor {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      background: var(--lcd-pixel);
+      left: 0%;
+    }
+
+    .panel-box {
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1.35;
+    }
+
+    .panel-box.show {
+      display: flex;
+    }
+
+    .dice-big {
+      font-size: 22px;
+      text-align: center;
+      letter-spacing: 6px;
+    }
+
+    .msg-line {
+      font-size: 10.5px;
+      font-weight: 900;
+      text-align: center;
+      min-height: 17px;
+      border-top: 1.5px dashed var(--lcd-dim);
+      padding-top: 3px;
+    }
+
+    .buttons {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      margin-top: 20px;
+    }
+
+    .btn-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .hw-btn {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 3px solid #14101c;
+      background: radial-gradient(circle at 35% 30%, #ffe885, var(--btn-yellow));
+      box-shadow: 0 5px 0 var(--btn-shadow), 0 7px 10px rgba(0, 0, 0, 0.28);
+      cursor: pointer;
+    }
+
+    .hw-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 var(--btn-shadow);
+    }
+
+    .btn-label {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #fff6e5;
+      text-shadow: 0 1px 0 var(--shell-dark);
+      text-align: center;
+    }
+
+    .guide-bar {
+      margin-top: 12px;
+      font-size: 10.5px;
+      color: #fff5f0;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="egg-shell">
+    <div class="key-ring"></div>
+    <div class="logo">POTE-QUEST + CASINO</div>
+
+    <div class="bezel">
+      <div class="lcd">
+        <div class="hud-top">
+          <span id="hudLv">Lv.1</span>
+          <span id="hudHp">HP 22/22</span>
+          <span id="hudEnergy">行動 3/3</span>
+          <span id="hudGold">25G</span>
+        </div>
+
+        <div class="icon-bar">
+          <div class="menu-icon" data-idx="0" title="きゅうけい">🍙</div>
+          <div class="menu-icon" data-idx="1" title="とっくん">⚡</div>
+          <div class="menu-icon" data-idx="2" title="ぼうけん">⚔️</div>
+          <div class="menu-icon" data-idx="3" title="ぶき・状態">🛡️</div>
+          <div class="menu-icon" data-idx="4" title="ミニゲーム">🎲</div>
+        </div>
+
+        <div class="screen-main">
+          <canvas id="pixelCanvas" width="24" height="20"></canvas>
+
+          <div class="action-gauge-wrap" id="actionGaugeWrap">
+            <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:900;">
+              <span id="enemyNameLabel">スライム</span>
+              <span id="enemyHpLabel">HP 26/26</span>
+            </div>
+            <div class="gauge-track">
+              <div class="gauge-crit-zone"></div>
+              <div class="gauge-cursor" id="gaugeCursor"></div>
+            </div>
+          </div>
+
+          <div class="panel-box" id="panelBox"></div>
+        </div>
+
+        <div class="msg-line" id="msgLine">A:えらぶ B:けってい（🎲でミニゲーム！）</div>
+      </div>
+    </div>
+
+    <div class="buttons">
+      <div class="btn-wrap">
+        <button class="hw-btn" id="btnA" aria-label="Aボタン"></button>
+        <span class="btn-label" id="labelA">A せんたく</span>
+      </div>
+      <div class="btn-wrap">
+        <button class="hw-btn" id="btnB" aria-label="Bボタン"></button>
+        <span class="btn-label" id="labelB">B けってい</span>
+      </div>
+      <div class="btn-wrap">
+        <button class="hw-btn" id="btnC" aria-label="Cボタン"></button>
+        <span class="btn-label" id="labelC">C もどる</span>
+      </div>
+    </div>
+
+    <div class="guide-bar">
+      バトル: 敵の「！」本攻撃だけB回避！🎲でじゃんけん＆チンチロ
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "pote_quest_casino_v1";
+
+    const HERO_SPRITES = {
+      slimeHero: [
+        "0001111000",
+        "0011111100",
+        "0110000110",
+        "1101101101",
+        "1101101101",
+        "1100000001",
+        "1101111001",
+        "0111111110",
+        "0011001100"
+      ],
+      knightHero: [
+        "0001111000",
+        "0011111100",
+        "0110110110",
+        "1101101101",
+        "1100000001",
+        "1101111001",
+        "0111111110",
+        "1111111111",
+        "0011001100"
+      ]
+    };
+
+    const MONSTERS = [
+      { name: "あばれスライム", maxHp: 26, atk: 6, exp: 15, gold: 18, speed: 4.8, sprite: [
+        "0000110000",
+        "0001111000",
+        "0011111100",
+        "0110110110",
+        "1111111111",
+        "1101111011",
+        "1111111111",
+        "0111111110",
+        "0000000000"
+      ]},
+      { name: "シャドウバット", maxHp: 42, atk: 9, exp: 25, gold: 28, speed: 6.2, sprite: [
+        "1100000011",
+        "1110110111",
+        "1111111111",
+        "0110110110",
+        "0011111100",
+        "0001001000",
+        "0000000000",
+        "0000000000",
+        "0000000000"
+      ]},
+      { name: "デッドナイト", maxHp: 64, atk: 13, exp: 42, gold: 45, speed: 7.4, sprite: [
+        "0011111100",
+        "0110110110",
+        "0111111110",
+        "0010110100",
+        "0111111110",
+        "1101111011",
+        "0011111100",
+        "0010000100",
+        "0110000110"
+      ]},
+      { name: "破壊神ぽてドラゴン", maxHp: 110, atk: 18, exp: 120, gold: 150, speed: 8.5, sprite: [
+        "1001111001",
+        "1111010111",
+        "0111111110",
+        "1111111111",
+        "1011111101",
+        "1011001101",
+        "0011111100",
+        "0110000110",
+        "1110000111"
+      ]}
+    ];
+
+    const MENU_NAMES = [
+      "🍙 きゅうけい（10GでHP全回復）",
+      "⚡ 目押しとっくん（行動1消費）",
+      "⚔️ ぼうけんに出撃する！",
+      "🛡️ ぶき強化・ステータス",
+      "🎲 ミニゲーム（じゃんけん/チンチロ/H&L）"
+    ];
+
+    const defaultState = {
+      lv: 1,
+      exp: 0,
+      hp: 22,
+      maxHp: 22,
+      atk: 5,
+      spd: 2,
+      weaponLv: 1,
+      gold: 25,
+      energy: 3,
+      maxEnergy: 3,
+      stageIndex: 0,
+      selectedMenu: 0,
+      mode: "home"
+    };
+
+    let state = (() => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...defaultState };
+        const parsed = { ...defaultState, ...JSON.parse(raw) };
+        parsed.mode = "home";
+        return parsed;
+      } catch {
+        return { ...defaultState };
+      }
+    })();
+
+    let battle = {
+      enemy: null,
+      enemyHp: 0,
+      cursorPos: 0,
+      cursorDir: 1,
+      attackCooldown: 0,
+      dodgeStun: 0,
+      telegraphType: null,
+      telegraphTimer: 0,
+      heroDash: 0,
+      enemyShake: 0
+    };
+
+    let trainCursor = 0;
+    let trainDir = 1;
+
+    let gameSelectIdx = 0;
+    let jankenState = { wins: 0, losses: 0, info: "3本先取(10G) A:グー B:チョキ C:パー" };
+    let chinchiroState = { dice: [1, 1, 1], yakuText: "15Gベット A:サイコロを振る" };
+    let highlowState = { currentNum: 5, streak: 0, info: "次が 高い? A:HIGH / B:LOW" };
+
+    let audioCtx = null;
+    function beep(freq = 880, dur = 0.06, type = "square") {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch {}
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    const canvas = document.getElementById("pixelCanvas");
+    const ctx = canvas.getContext("2d");
+    const msgLine = document.getElementById("msgLine");
+    const actionGaugeWrap = document.getElementById("actionGaugeWrap");
+    const gaugeCursor = document.getElementById("gaugeCursor");
+    const panelBox = document.getElementById("panelBox");
+
+    function updateHud() {
+      document.getElementById("hudLv").textContent = `Lv.${state.lv}`;
+      document.getElementById("hudHp").textContent = `HP ${state.hp}/${state.maxHp}`;
+      document.getElementById("hudEnergy").textContent = `行動 ${state.energy}/${state.maxEnergy}`;
+      document.getElementById("hudGold").textContent = `${state.gold}G`;
+
+      document.querySelectorAll(".menu-icon").forEach((el) => {
+        const idx = Number(el.dataset.idx);
+        el.classList.toggle("active", state.mode === "home" && idx === state.selectedMenu);
+      });
+
+      const lA = document.getElementById("labelA");
+      const lB = document.getElementById("labelB");
+      const lC = document.getElementById("labelC");
+
+      if (state.mode === "battle") {
+        lA.textContent = battle.attackCooldown > 0 ? "チャージ中" : "A こうげき!";
+        lB.textContent = battle.dodgeStun > 0 ? "硬直中!" : "B かいひ!";
+        lC.textContent = "C にげる";
+      } else if (state.mode === "train") {
+        lA.textContent = "A とめる!";
+        lB.textContent = "B とめる!";
+        lC.textContent = "C やめる";
+      } else if (state.mode === "gameSelect") {
+        lA.textContent = "A つぎへ";
+        lB.textContent = "B あそぶ";
+        lC.textContent = "C もどる";
+      } else if (state.mode === "janken") {
+        lA.textContent = "A グー✊";
+        lB.textContent = "B チョキ✌️";
+        lC.textContent = "C パー✋";
+      } else if (state.mode === "chinchiro") {
+        lA.textContent = "A ふる🎲";
+        lB.textContent = "B ふる🎲";
+        lC.textContent = "C やめる";
+      } else if (state.mode === "highlow") {
+        lA.textContent = "A HIGH▲";
+        lB.textContent = "B LOW▼";
+        lC.textContent = "C やめる";
+      } else {
+        lA.textContent = "A せんたく";
+        lB.textContent = "B けってい";
+        lC.textContent = "C もどる";
+      }
+    }
+
+    function drawSprite(grid, startX, startY) {
+      ctx.fillStyle = "#1b2416";
+      for (let y = 0; y < grid.length; y++) {
+        for (let x = 0; x < grid[y].length; x++) {
+          if (grid[y][x] === "1") {
+            ctx.fillRect(startX + x, startY + y, 1, 1);
+          }
+        }
+      }
+    }
+
+    let idleFrame = 0;
+    function render() {
+      updateHud();
+
+      const usePanel = ["status", "gameSelect", "janken", "chinchiro", "highlow"].includes(state.mode);
+      if (usePanel) {
+        canvas.style.display = "none";
+        actionGaugeWrap.classList.remove("show");
+        panelBox.classList.add("show");
+
+        if (state.mode === "status") {
+          const nextExp = state.lv * 30;
+          const cost = 25 + state.weaponLv * 15;
+          panelBox.innerHTML = `
+            <div>Lv.${state.lv} (次まで ${Math.max(0, nextExp - state.exp)}EXP)</div>
+            <div>こうげき: ${state.atk} ＋ ぶきLv.${state.weaponLv}</div>
+            <div>すばやさ: ${state.spd} / ステージ: ${state.stageIndex + 1}/4</div>
+            <div>Bボタン: ${cost}Gでぶき強化</div>
+          `;
+        } else if (state.mode === "gameSelect") {
+          const games = [
+            "✊ じゃんけん勝負（10G）",
+            "🎲 チンチロリン（15G）",
+            "🃏 ハイ＆ロー（10G）"
+          ];
+          panelBox.innerHTML =
+            `<div style="border-bottom:1px solid #1b2416;">ミニゲーム選択</div>` +
+            games.map((g, i) => `<div>${i === gameSelectIdx ? "▶" : " "} ${g}</div>`).join("");
+        } else if (state.mode === "janken") {
+          panelBox.innerHTML = `
+            <div>【じゃんけん勝負】</div>
+            <div>あなた ${jankenState.wins}勝 － ${jankenState.losses}勝 相手</div>
+            <div>${jankenState.info}</div>
+            <div style="font-size:10px;">(C長押しで退出)</div>
+          `;
+        } else if (state.mode === "chinchiro") {
+          const diceFaces = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+          const dStr = chinchiroState.dice.map((n) => diceFaces[n]).join(" ");
+          panelBox.innerHTML = `
+            <div>【チンチロリン】</div>
+            <div class="dice-big">${dStr}</div>
+            <div>${chinchiroState.yakuText}</div>
+          `;
+        } else if (state.mode === "highlow") {
+          panelBox.innerHTML = `
+            <div>【ハイ＆ロー】</div>
+            <div style="font-size:20px;text-align:center;">いまの数字: [ ${highlowState.currentNum} ]</div>
+            <div>連続正解: ${highlowState.streak}回 / ${highlowState.info}</div>
+          `;
+        }
+        return;
+      }
+
+      panelBox.classList.remove("show");
+      canvas.style.display = "block";
+      ctx.clearRect(0, 0, 24, 20);
+
+      ctx.fillStyle = "#1b2416";
+      ctx.fillRect(0, 18, 24, 1);
+
+      const heroGrid = state.lv >= 2 ? HERO_SPRITES.knightHero : HERO_SPRITES.slimeHero;
+
+      if (state.mode === "home") {
+        actionGaugeWrap.classList.remove("show");
+        const hx = 7 + (idleFrame % 2 === 0 ? 0 : 1);
+        const hy = 8 + (idleFrame % 2 === 0 ? 0 : -1);
+        drawSprite(heroGrid, hx, hy);
+        ctx.fillRect(hx + 10, hy + 2, 1, 5);
+        ctx.fillRect(hx + 9, hy + 5, 3, 1);
+      } else if (state.mode === "train") {
+        actionGaugeWrap.classList.add("show");
+        document.getElementById("enemyNameLabel").textContent = "目押しとっくん";
+        document.getElementById("enemyHpLabel").textContent = "中央で止めろ！";
+        const hx = 7;
+        const hy = idleFrame % 2 === 0 ? 7 : 8;
+        drawSprite(heroGrid, hx, hy);
+      } else if (state.mode === "battle" && battle.enemy) {
+        actionGaugeWrap.classList.add("show");
+        document.getElementById("enemyNameLabel").textContent = battle.enemy.name;
+        document.getElementById("enemyHpLabel").textContent = `HP ${battle.enemyHp}/${battle.enemy.maxHp}`;
+
+        const hx = 1 + battle.heroDash;
+        const hy = battle.dodgeStun > 0 ? 10 : 8;
+        drawSprite(heroGrid, hx, hy);
+
+        if (battle.attackCooldown === 0) {
+          ctx.fillRect(hx + 10, hy + 1, 1, 6);
+          ctx.fillRect(hx + 9, hy + 5, 3, 1);
+        }
+
+        const ex = 13 + (battle.enemyShake > 0 ? (battle.enemyShake % 2 === 0 ? 1 : -1) : 0);
+        const ey = battle.telegraphType ? 6 : 8;
+        drawSprite(battle.enemy.sprite, ex, ey);
+
+        if (battle.telegraphType === "real") {
+          ctx.fillRect(17, 1, 2, 3);
+          ctx.fillRect(17, 5, 2, 1);
+        } else if (battle.telegraphType === "feint") {
+          ctx.fillRect(16, 1, 3, 1);
+          ctx.fillRect(18, 2, 1, 1);
+          ctx.fillRect(17, 3, 1, 1);
+          ctx.fillRect(17, 5, 1, 1);
+        }
+      }
+    }
+
+    function setMsg(text) {
+      msgLine.textContent = text;
+    }
+
+    function gainExp(amount) {
+      state.exp += amount;
+      const need = state.lv * 30;
+      if (state.exp >= need) {
+        state.exp -= need;
+        state.lv += 1;
+        state.maxHp += 6;
+        state.hp = state.maxHp;
+        state.atk += 2;
+        state.spd += 1;
+        beep(1318, 0.22);
+        return true;
+      }
+      return false;
+    }
+
+    function startBattle() {
+      if (state.hp <= 3) {
+        beep(260, 0.1);
+        setMsg("HPが低すぎる！🍙きゅうけいしよう");
+        return;
+      }
+      const mTemplate = MONSTERS[Math.min(MONSTERS.length - 1, state.stageIndex)];
+      battle = {
+        enemy: mTemplate,
+        enemyHp: mTemplate.maxHp,
+        cursorPos: 0,
+        cursorDir: 1,
+        attackCooldown: 0,
+        dodgeStun: 0,
+        telegraphType: null,
+        telegraphTimer: 0,
+        heroDash: 0,
+        enemyShake: 0
+      };
+      state.mode = "battle";
+      beep(987, 0.12);
+      setMsg(`${mTemplate.name}戦！中央狙いでA！`);
+      render();
+    }
+
+    setInterval(() => {
+      idleFrame = (idleFrame + 1) % 4;
+
+      if (state.mode === "train") {
+        trainCursor += trainDir * 7.2;
+        if (trainCursor >= 96) { trainCursor = 96; trainDir = -1; }
+        if (trainCursor <= 0) { trainCursor = 0; trainDir = 1; }
+        gaugeCursor.style.left = `${trainCursor}%`;
+      }
+
+      if (state.mode === "battle" && battle.enemy) {
+        const speed = Math.max(3.6, battle.enemy.speed - state.spd * 0.25);
+        battle.cursorPos += battle.cursorDir * speed;
+        if (battle.cursorPos >= 96) {
+          battle.cursorPos = 96;
+          battle.cursorDir = -1;
+        } else if (battle.cursorPos <= 0) {
+          battle.cursorPos = 0;
+          battle.cursorDir = 1;
+        }
+        gaugeCursor.style.left = `${battle.cursorPos}%`;
+
+        if (battle.attackCooldown > 0) battle.attackCooldown -= 1;
+        if (battle.dodgeStun > 0) battle.dodgeStun -= 1;
+        if (battle.heroDash > 0) battle.heroDash -= 1;
+        if (battle.enemyShake > 0) battle.enemyShake -= 1;
+
+        if (!battle.telegraphType) {
+          if (Math.random() < 0.045) {
+            battle.telegraphType = Math.random() < 0.35 ? "feint" : "real";
+            battle.telegraphTimer = 14;
+            beep(battle.telegraphType === "real" ? 310 : 490, 0.07);
+            setMsg(
+              battle.telegraphType === "real"
+                ? "敵の「！」本攻撃！Bで回避！"
+                : "敵が「？」フェイント！Bを押すな！"
+            );
+          }
+        } else {
+          battle.telegraphTimer -= 1;
+          if (battle.telegraphTimer <= 0) {
+            const wasReal = battle.telegraphType === "real";
+            battle.telegraphType = null;
+            if (wasReal) {
+              const dmg = Math.max(2, battle.enemy.atk - Math.floor(state.weaponLv / 2));
+              state.hp = Math.max(0, state.hp - dmg);
+              beep(180, 0.16);
+              if (state.hp === 0) {
+                state.mode = "home";
+                state.hp = Math.ceil(state.maxHp * 0.4);
+                setMsg("敗北…！とっくんや武器強化で出直そう");
+              } else {
+                setMsg(`被弾！${dmg}ダメージ！`);
+              }
+              save();
+            } else {
+              setMsg("フェイントやりすごし！反撃のチャンス！");
+            }
+          }
+        }
+      }
+
+      render();
+    }, 55);
+
+    function playJanken(myHand) {
+      const names = ["グー✊", "チョキ✌️", "パー✋"];
+      const cpuHand = Math.floor(Math.random() * 3);
+      if (myHand === cpuHand) {
+        beep(660, 0.07);
+        jankenState.info = `あいこ！お互い${names[myHand]}`;
+        setMsg("あいこ！もういっかい！");
+        render();
+        return;
+      }
+      const win = (myHand === 0 && cpuHand === 1) || (myHand === 1 && cpuHand === 2) || (myHand === 2 && cpuHand === 0);
+      if (win) {
+        jankenState.wins += 1;
+        beep(1046, 0.09);
+        jankenState.info = `勝ち！(${names[myHand]} vs ${names[cpuHand]})`;
+      } else {
+        jankenState.losses += 1;
+        beep(300, 0.09);
+        jankenState.info = `負け…(${names[myHand]} vs ${names[cpuHand]})`;
+      }
+
+      if (jankenState.wins >= 2) {
+        state.gold += 20;
+        state.energy = Math.min(state.maxEnergy, state.energy + 1);
+        beep(1318, 0.16);
+        setMsg("じゃんけん優勝！+20G ＆ 行動+1！");
+        jankenState = { wins: 0, losses: 0, info: "3本先取(10G) A:グー B:チョキ C:パー" };
+      } else if (jankenState.losses >= 2) {
+        state.gold = Math.max(0, state.gold - 10);
+        beep(200, 0.14);
+        setMsg("じゃんけん敗北… -10G");
+        jankenState = { wins: 0, losses: 0, info: "3本先取(10G) A:グー B:チョキ C:パー" };
+      } else {
+        setMsg("2本先取で勝利！A:グー B:チョキ C:パー");
+      }
+      save();
+      render();
+    }
+
+    function rollChinchiro() {
+      const d = [
+        Math.floor(Math.random() * 6) + 1,
+        Math.floor(Math.random() * 6) + 1,
+        Math.floor(Math.random() * 6) + 1
+      ];
+      chinchiroState.dice = d;
+      const sorted = [...d].sort((a, b) => a - b);
+
+      if (d[0] === d[1] && d[1] === d[2]) {
+        const prize = 45;
+        state.gold += prize;
+        state.hp = state.maxHp;
+        chinchiroState.yakuText = `ゾロ目！大勝ち +${prize}G & HP全快！`;
+        beep(1318, 0.18);
+        setMsg("ゾロ目役達成！すごい引きだ！");
+      } else if (sorted[0] === 4 && sorted[1] === 5 && sorted[2] === 6) {
+        state.gold += 30;
+        chinchiroState.yakuText = "シゴロ(456)！勝ち +30G！";
+        beep(1174, 0.14);
+        setMsg("シゴロ達成！+30Gゲット！");
+      } else if (sorted[0] === 1 && sorted[1] === 2 && sorted[2] === 3) {
+        state.gold = Math.max(0, state.gold - 15);
+        chinchiroState.yakuText = "ヒンチロ(123)…負け -15G";
+        beep(200, 0.14);
+        setMsg("ヒンチロ… -15G");
+      } else if (d[0] === d[1] || d[1] === d[2] || d[0] === d[2]) {
+        const point = d[0] === d[1] ? d[2] : d[1] === d[2] ? d[0] : d[1];
+        if (point >= 4) {
+          state.gold += 15;
+          chinchiroState.yakuText = `「${point}」の目！勝ち +15G！`;
+          beep(987, 0.1);
+          setMsg(`${point}の目で勝利！+15G`);
+        } else {
+          state.gold = Math.max(0, state.gold - 15);
+          chinchiroState.yakuText = `「${point}」の目…負け -15G`;
+          beep(260, 0.1);
+          setMsg(`${point}の目で負け… -15G`);
+        }
+      } else {
+        chinchiroState.yakuText = "目なし！もう1回AかBで振ろう";
+        beep(520, 0.07);
+        setMsg("目なし！勝負はこれから！");
+      }
+
+      save();
+      render();
+    }
+
+    function playHighLow(guess) {
+      const nextNum = Math.floor(Math.random() * 9) + 1;
+      if (nextNum === highlowState.currentNum) {
+        beep(660, 0.07);
+        highlowState.info = `同じ数字(${nextNum})！引き分け`;
+        setMsg("同じ数字！もう1回！");
+        render();
+        return;
+      }
+      const isHigher = nextNum > highlowState.currentNum;
+      const correct = (guess === "high" && isHigher) || (guess === "low" && !isHigher);
+
+      if (correct) {
+        highlowState.streak += 1;
+        const reward = 10 + highlowState.streak * 5;
+        state.gold += reward;
+        highlowState.currentNum = nextNum;
+        highlowState.info = `${nextNum}で正解！+${reward}G`;
+        beep(1174, 0.1);
+        setMsg(`正解！+${reward}G (Cでやめる)`);
+      } else {
+        state.gold = Math.max(0, state.gold - 10);
+        highlowState.streak = 0;
+        highlowState.currentNum = Math.floor(Math.random() * 9) + 1;
+        highlowState.info = `${nextNum}でハズレ… -10G`;
+        beep(220, 0.12);
+        setMsg("ハズレ… -10G！リセットされた");
+      }
+
+      save();
+      render();
+    }
+
+    function handleBattleAttack() {
+      if (battle.attackCooldown > 0) {
+        battle.attackCooldown = Math.min(24, battle.attackCooldown + 6);
+        beep(220, 0.06);
+        setMsg("連打しすぎ！剣が重い…(チャージ延長)");
+        render();
+        return;
+      }
+
+      const dist = Math.abs(battle.cursorPos - 47);
+      const basePower = state.atk + state.weaponLv * 2;
+      let dmg = 0;
+      let label = "";
+
+      if (dist <= 6) {
+        dmg = Math.floor(basePower * 1.9);
+        label = "極限クリティカル！！";
+        battle.attackCooldown = 14;
+        beep(1318, 0.12);
+      } else if (dist <= 18) {
+        dmg = basePower;
+        label = "クリーンヒット！";
+        battle.attackCooldown = 16;
+        beep(880, 0.08);
+      } else {
+        dmg = 0;
+        label = "空振り！大きなスキができた！";
+        battle.attackCooldown = 24;
+        beep(240, 0.1);
+      }
+
+      if (dmg > 0) {
+        battle.heroDash = 3;
+        battle.enemyShake = 4;
+        battle.enemyHp = Math.max(0, battle.enemyHp - dmg);
+        setMsg(`${label} ${dmg}ダメージ！`);
+      } else {
+        setMsg(label);
+      }
+
+      if (battle.enemyHp === 0) {
+        const rewardGold = battle.enemy.gold;
+        const rewardExp = battle.enemy.exp;
+        state.gold += rewardGold;
+        state.energy = state.maxEnergy;
+        if (state.stageIndex < MONSTERS.length - 1) {
+          state.stageIndex += 1;
+        }
+        const leveledUp = gainExp(rewardExp);
+        state.mode = "home";
+        beep(1046, 0.18);
+        setMsg(
+          leveledUp
+            ? `撃破！Lv.${state.lv}に昇格！行動スタミナ回復！`
+            : `撃破！+${rewardExp}EXP / +${rewardGold}G / 行動回復`
+        );
+        save();
+      }
+      render();
+    }
+
+    function handleBattleDodge() {
+      if (battle.dodgeStun > 0) {
+        beep(210, 0.05);
+        setMsg("硬直中で動けない！");
+        return;
+      }
+
+      if (battle.telegraphType === "real") {
+        battle.telegraphType = null;
+        battle.attackCooldown = 0;
+        const counter = Math.max(2, Math.floor((state.atk + state.weaponLv) * 0.9));
+        battle.enemyHp = Math.max(0, battle.enemyHp - counter);
+        battle.enemyShake = 4;
+        beep(1174, 0.1);
+        setMsg(`ジャスト回避反撃！${counter}ダメージ＆即チャージ！`);
+
+        if (battle.enemyHp === 0) {
+          state.gold += battle.enemy.gold;
+          state.energy = state.maxEnergy;
+          if (state.stageIndex < MONSTERS.length - 1) state.stageIndex += 1;
+          gainExp(battle.enemy.exp);
+          state.mode = "home";
+          setMsg(`カウンター勝利！+${battle.enemy.gold}G`);
+        }
+        save();
+      } else if (battle.telegraphType === "feint") {
+        battle.telegraphType = null;
+        battle.dodgeStun = 22;
+        beep(190, 0.14);
+        setMsg("フェイントに釣られた！しばらく硬直！");
+      } else {
+        battle.dodgeStun = 14;
+        beep(280, 0.06);
+        setMsg("空振り回避！硬直発生！");
+      }
+      render();
+    }
+
+    function finishTrain() {
+      const dist = Math.abs(trainCursor - 47);
+      state.mode = "home";
+      if (dist <= 7) {
+        state.atk += 1;
+        state.spd += 1;
+        beep(1318, 0.14);
+        setMsg("大成功！こうげき+1 ＆ すばやさ+1！");
+      } else if (dist <= 18) {
+        state.spd += 1;
+        beep(987, 0.1);
+        setMsg("成功！すばやさ+1！");
+      } else {
+        beep(260, 0.1);
+        setMsg("とっくん失敗…行動スタミナだけ消費した");
+      }
+      save();
+      render();
+    }
+
+    function executeHomeMenu(idx) {
+      if (idx === 0) {
+        if (state.hp >= state.maxHp) {
+          beep(300, 0.07);
+          setMsg("HPはすでに満タンだ！");
+        } else if (state.gold < 10) {
+          beep(300, 0.07);
+          setMsg("10G足りない！ミニゲームやバトルで稼ごう");
+        } else {
+          state.gold -= 10;
+          state.hp = state.maxHp;
+          beep(880, 0.09);
+          setMsg("10Gでおにぎり！HP全回復！");
+        }
+      } else if (idx === 1) {
+        if (state.energy <= 0) {
+          beep(280, 0.08);
+          setMsg("行動スタミナ0！バトル勝利かじゃんけんで回復！");
+        } else {
+          state.energy -= 1;
+          trainCursor = 0;
+          trainDir = 1;
+          state.mode = "train";
+          beep(780, 0.08);
+          setMsg("中央の濃いゾーンでAかBを押せ！");
+        }
+      } else if (idx === 2) {
+        startBattle();
+        return;
+      } else if (idx === 3) {
+        state.mode = "status";
+        const cost = 25 + state.weaponLv * 15;
+        beep(780, 0.06);
+        setMsg(`Bで武器強化(${cost}G) / Cでもどる`);
+      } else if (idx === 4) {
+        state.mode = "gameSelect";
+        gameSelectIdx = 0;
+        beep(880, 0.07);
+        setMsg("Aでゲーム選択 / Bで開始 / Cでもどる");
+      }
+      save();
+      render();
+    }
+
+    document.getElementById("btnA").addEventListener("click", () => {
+      if (state.mode === "battle") return handleBattleAttack();
+      if (state.mode === "train") return finishTrain();
+      if (state.mode === "gameSelect") {
+        gameSelectIdx = (gameSelectIdx + 1) % 3;
+        beep(740, 0.04);
+        render();
+        return;
+      }
+      if (state.mode === "janken") return playJanken(0);
+      if (state.mode === "chinchiro") return rollChinchiro();
+      if (state.mode === "highlow") return playHighLow("high");
+
+      state.mode = "home";
+      state.selectedMenu = (state.selectedMenu + 1) % 5;
+      beep(740, 0.04);
+      setMsg(MENU_NAMES[state.selectedMenu]);
+      render();
+    });
+
+    document.getElementById("btnB").addEventListener("click", () => {
+      if (state.mode === "battle") return handleBattleDodge();
+      if (state.mode === "train") return finishTrain();
+      if (state.mode === "gameSelect") {
+        if (gameSelectIdx === 0) {
+          state.mode = "janken";
+          jankenState = { wins: 0, losses: 0, info: "3本先取(10G) A:グー B:チョキ C:パー" };
+          setMsg("じゃんけん勝負！A:グー B:チョキ C:パー");
+        } else if (gameSelectIdx === 1) {
+          state.mode = "chinchiro";
+          chinchiroState = { dice: [1, 1, 1], yakuText: "15Gベット A/Bでサイコロを振る" };
+          setMsg("チンチロリン！AかBでサイコロを振ろう");
+        } else {
+          state.mode = "highlow";
+          highlowState = { currentNum: Math.floor(Math.random() * 9) + 1, streak: 0, info: "次が 高い? A:HIGH / B:LOW" };
+          setMsg("ハイ＆ロー！次がHIGHかLOWか当てよう");
+        }
+        beep(920, 0.07);
+        render();
+        return;
+      }
+      if (state.mode === "janken") return playJanken(1);
+      if (state.mode === "chinchiro") return rollChinchiro();
+      if (state.mode === "highlow") return playHighLow("low");
+
+      if (state.mode === "status") {
+        const cost = 25 + state.weaponLv * 15;
+        if (state.gold >= cost) {
+          state.gold -= cost;
+          state.weaponLv += 1;
+          beep(1174, 0.12);
+          setMsg(`ぶきが Lv.${state.weaponLv} に強化された！`);
+          save();
+        } else {
+          beep(300, 0.08);
+          setMsg(`ゴールド不足！(${cost}Gひつよう)`);
+        }
+        render();
+        return;
+      }
+      executeHomeMenu(state.selectedMenu);
+    });
+
+    let cPressTimer = null;
+    const btnC = document.getElementById("btnC");
+    btnC.addEventListener("pointerdown", () => {
+      cPressTimer = setTimeout(() => {
+        if (confirm("セーブデータを消して最初からやり直しますか？")) {
+          state = { ...defaultState };
+          save();
+          beep(523, 0.15);
+          setMsg("データをリセットした！");
+          render();
+        }
+      }, 900);
+    });
+    btnC.addEventListener("pointerup", () => clearTimeout(cPressTimer));
+    btnC.addEventListener("pointerleave", () => clearTimeout(cPressTimer));
+
+    btnC.addEventListener("click", () => {
+      if (state.mode === "janken") {
+        playJanken(2);
+        return;
+      }
+      beep(520, 0.04);
+      if (["battle", "train", "gameSelect", "chinchiro", "highlow", "status"].includes(state.mode)) {
+        state.mode = "home";
+        setMsg(MENU_NAMES[state.selectedMenu]);
+      } else {
+        state.mode = "home";
+        setMsg(MENU_NAMES[state.selectedMenu]);
+      }
+      render();
+    });
+
+    document.querySelectorAll(".menu-icon").forEach((el) => {
+      el.addEventListener("click", () => {
+        if (["battle", "train", "janken", "chinchiro", "highlow"].includes(state.mode)) return;
+        const idx = Number(el.dataset.idx);
+        state.selectedMenu = idx;
+        executeHomeMenu(idx);
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
